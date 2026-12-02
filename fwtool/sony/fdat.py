@@ -212,6 +212,29 @@ class AesCbcCrypter(AesCrypter):
   raise Exception('Encryption not supported')
 
 
+class Cxd90201Crypter(BlockCrypter):
+ def __init__(self, key):
+  super(Cxd90201Crypter, self).__init__(1024)
+  self._key = key
+
+ def decryptBlock(self, data):
+  if self.isFirstBlock:
+   self._cipher = AES.new(self._key, AES.MODE_CBC, self._iv)
+   return AES.new(self._key, AES.MODE_CBC, data[0x1f0:0x200]).decrypt(data[:0x1f0]) + b'\x00' * 0x10 + self._cipher.decrypt(data[0x200:])
+  else:
+   return self._cipher.decrypt(data)
+
+ def decrypt(self, file):
+  file.seek(-0x190, 2)
+  size = file.tell()
+  self._iv = file.read(0x10)
+  file = FilePart(file, 0, size)
+  return super(Cxd90201Crypter, self).decrypt(file)
+
+ def encrypt(self, file):
+  raise Exception('Encryption not supported')
+
+
 _crypters = OrderedDict([
  ('CXD4105',      lambda: ShaCrypter(constants.key_cxd4105)),
  ('MB8AC102',     lambda: ShaCrypter(constants.key_mb8ac102)),
@@ -221,9 +244,11 @@ _crypters = OrderedDict([
  ('CXD4120_pro',  lambda: ShaCrypter(constants.key_cxd4120_pro)),
  ('CXD4132',      lambda: AesCrypter(constants.key_cxd4132)),
  ('CXD90014',     lambda: DoubleAesCrypter(constants.key_aes, constants.key_cxd90014)),
- ('CXD90045',     lambda: AesCbcCrypter(constants.key_aes, constants.key_cxd90045)),
+ ('CXD90045_k0',  lambda: AesCbcCrypter(constants.key_aes, constants.key_cxd90045_k0)),
+ ('CXD90045_k8',  lambda: AesCbcCrypter(constants.key_aes, constants.key_cxd90045_k8)),
  ('CXD90057_k0',  lambda: AesCbcCrypter(constants.key_aes, constants.key_cxd90057_k0)),
  ('CXD90057_k8',  lambda: AesCbcCrypter(constants.key_aes, constants.key_cxd90057_k8)),
+ ('CXD90201_k0',  lambda: Cxd90201Crypter(constants.key_cxd90201_k0)),
 ])
 
 
